@@ -1,17 +1,17 @@
+from pathlib import Path
 
 import pandas as pd
-from pathlib import Path
 
 RAW = Path("data/raw")
 PROCESSED = Path("data/processed")
 
 PROCESSED.mkdir(parents=True, exist_ok=True)
 
-# 1. اختيار بناية واحدة
+# 1. Choix du bâtiment et du compteur (0 = électricité)
 building_id = 0
 meter_type = 0
 
-# 2. معلومات البناية
+# 2. Métadonnées du bâtiment
 buildings = pd.read_csv(RAW / "building_metadata.csv")
 building = buildings[buildings["building_id"] == building_id]
 
@@ -20,7 +20,7 @@ if building.empty:
 
 site_id = building.iloc[0]["site_id"]
 
-# 3. قراءة train.csv على دفعات
+# 3. Lecture de train.csv par blocs pour limiter la mémoire
 parts = []
 
 for chunk in pd.read_csv(
@@ -41,12 +41,12 @@ if not parts:
 energy = pd.concat(parts, ignore_index=True)
 energy["timestamp"] = pd.to_datetime(energy["timestamp"])
 
-# 4. بيانات الطقس الخاصة بموقع البناية
+# 4. Météo du site du bâtiment
 weather = pd.read_csv(RAW / "weather_train.csv")
 weather = weather[weather["site_id"] == site_id].copy()
 weather["timestamp"] = pd.to_datetime(weather["timestamp"])
 
-# 5. دمج استهلاك الطاقة مع الطقس ومعلومات البناية
+# 5. Fusion consommation + météo + métadonnées
 data = energy.merge(
     weather,
     on="timestamp",
@@ -63,13 +63,13 @@ data = data.merge(
     how="left"
 )
 
-# 6. ترتيب البيانات وحذف التكرارات
+# 6. Tri chronologique et suppression des doublons
 data = data.sort_values("timestamp")
 data = data.drop_duplicates(
     subset=["building_id", "meter", "timestamp"]
 )
 
-# 7. معالجة القيم الناقصة في قياسات الطقس
+# 7. Interpolation des valeurs météo manquantes
 weather_columns = [
     "air_temperature",
     "cloud_coverage",
@@ -86,7 +86,7 @@ for col in weather_columns:
             limit_direction="both"
         )
 
-# 8. إنشاء متغيرات زمنية
+# 8. Variables calendaires de base
 data["hour"] = data["timestamp"].dt.hour
 data["day"] = data["timestamp"].dt.day
 data["month"] = data["timestamp"].dt.month
@@ -95,7 +95,7 @@ data["is_weekend"] = (
     data["day_of_week"] >= 5
 ).astype(int)
 
-# 9. حفظ البيانات المعالجة
+# 9. Sauvegarde
 output = PROCESSED / "building_0_processed.csv"
 data.to_csv(output, index=False)
 

@@ -1,0 +1,21 @@
+{
+  "split": {
+    "train": "2016-05-27 18:00:00 -> 2016-10-31 23:00:00 (3774 h)",
+    "test": "2016-11-01 00:00:00 -> 2016-12-31 23:00:00 (1464 h)"
+  },
+  "baseline_J-7": {
+    "MAE_kWh": 11.827,
+    "RMSE_kWh": 17.025,
+    "CV_RMSE_pct": 30.75,
+    "NMBE_pct": -0.94,
+    "MAPE_pct": 28.43
+  },
+  "baseline_J-1": {
+    "MAE_kWh": 7.026,
+    "RMSE_kWh": 11.952,
+    "CV_RMSE_pct": 21.59,
+    "NMBE_pct": -0.22,
+    "MAPE_pct": 15.12
+  },
+  "objectif_RMSE_modele_kWh": 13.62
+}

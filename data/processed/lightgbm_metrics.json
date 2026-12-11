@@ -1,0 +1,69 @@
+{
+  "cv_rmse_train_kWh": 5.871,
+  "optuna_trials_failed": 0,
+  "lightgbm": {
+    "MAE_kWh": 7.431,
+    "RMSE_kWh": 10.986,
+    "CV_RMSE_pct": 19.84,
+    "NMBE_pct": 1.92,
+    "MAPE_pct": 17.78
+  },
+  "baseline_J-1": {
+    "MAE_kWh": 7.026,
+    "RMSE_kWh": 11.952,
+    "CV_RMSE_pct": 21.59,
+    "NMBE_pct": -0.22,
+    "MAPE_pct": 15.12
+  },
+  "baseline_J-7": {
+    "MAE_kWh": 11.827,
+    "RMSE_kWh": 17.025,
+    "CV_RMSE_pct": 30.75,
+    "NMBE_pct": -0.94,
+    "MAPE_pct": 28.43
+  },
+  "hors_anomalie_decembre": {
+    "lightgbm": {
+      "MAE_kWh": 5.397,
+      "RMSE_kWh": 7.002,
+      "CV_RMSE_pct": 12.05,
+      "NMBE_pct": -0.19,
+      "MAPE_pct": 9.37
+    },
+    "baseline_J-1": {
+      "MAE_kWh": 5.424,
+      "RMSE_kWh": 7.75,
+      "CV_RMSE_pct": 13.34,
+      "NMBE_pct": -0.22,
+      "MAPE_pct": 9.34
+    },
+    "baseline_J-7": {
+      "MAE_kWh": 9.073,
+      "RMSE_kWh": 13.61,
+      "CV_RMSE_pct": 23.43,
+      "NMBE_pct": -7.06,
+      "MAPE_pct": 15.71
+    }
+  },
+  "gain_RMSE_vs_J-1_pct": 8.1,
+  "gain_RMSE_vs_J-7_pct": 35.5,
+  "top_features_gain": {
+    "lag_24h": 0.277,
+    "rolling_mean_168h": 0.159,
+    "dew_temperature": 0.11,
+    "rolling_mean_24h": 0.1,
+    "rolling_std_24h": 0.09,
+    "sea_level_pressure": 0.041,
+    "air_temperature": 0.036,
+    "lag_168h": 0.034
+  },
+  "best_params": {
+    "learning_rate": 0.010238530958022029,
+    "num_leaves": 64,
+    "min_child_samples": 32,
+    "feature_fraction": 0.8223053048462006,
+    "bagging_fraction": 0.7443526731623837,
+    "lambda_l2": 0.8892200968314316,
+    "n_estimators": 201
+  }
+}

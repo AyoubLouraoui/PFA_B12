@@ -1,43 +1,48 @@
+"""Analyse exploratoire sur la série nettoyée (building_0_features.csv).
 
-import pandas as pd
+Les graphiques utilisent target_kwh : la période où le compteur n'enregistrait pas
+(janvier - mai 2016) est exclue, elle fausserait les moyennes.
+"""
+
 import matplotlib.pyplot as plt
+import pandas as pd
 
-df = pd.read_csv("data/processed/building_0_processed.csv")
+df = pd.read_csv("data/processed/building_0_features.csv", parse_dates=["timestamp"])
 
-df["timestamp"] = pd.to_datetime(df["timestamp"])
-
-# 1. Energy consumption over time
+# 1. Consommation dans le temps
 plt.figure(figsize=(14, 5))
-plt.plot(df["timestamp"], df["meter_reading"])
-plt.title("Energy Consumption Over Time")
+plt.plot(df["timestamp"], df["target_kwh"], linewidth=0.6)
+plt.title("Consommation électrique horaire, bâtiment 0 (période valide)")
 plt.xlabel("Date")
-plt.ylabel("Meter Reading")
+plt.ylabel("Consommation (kWh)")
 plt.tight_layout()
 plt.savefig("data/processed/consumption_over_time.png")
-plt.show()
+plt.close()
 
-# 2. Average consumption by hour
-hourly = df.groupby("hour")["meter_reading"].mean()
+# 2. Profil journalier : semaine vs week-end
+profile = df.groupby(["is_weekend", "hour"])["target_kwh"].mean().unstack(0)
+profile.columns = ["Semaine", "Week-end"]
 
 plt.figure(figsize=(10, 5))
-hourly.plot(kind="bar")
-plt.title("Average Energy Consumption by Hour")
-plt.xlabel("Hour")
-plt.ylabel("Average Meter Reading")
+profile.plot(ax=plt.gca())
+plt.title("Consommation moyenne par heure")
+plt.xlabel("Heure")
+plt.ylabel("Consommation moyenne (kWh)")
+plt.xticks(range(0, 24, 2))
 plt.tight_layout()
 plt.savefig("data/processed/consumption_by_hour.png")
-plt.show()
+plt.close()
 
-# 3. Average consumption by month
-monthly = df.groupby("month")["meter_reading"].mean()
+# 3. Moyenne mensuelle (juin - décembre ; mai est partiel)
+monthly = df.groupby("month")["target_kwh"].mean()
 
 plt.figure(figsize=(10, 5))
 monthly.plot(kind="bar")
-plt.title("Average Energy Consumption by Month")
-plt.xlabel("Month")
-plt.ylabel("Average Meter Reading")
+plt.title("Consommation moyenne par mois (mai partiel)")
+plt.xlabel("Mois")
+plt.ylabel("Consommation moyenne (kWh)")
 plt.tight_layout()
 plt.savefig("data/processed/consumption_by_month.png")
-plt.show()
+plt.close()
 
-print("Data analysis completed!")
+print("Analyse terminée : 3 graphiques dans data/processed/")
