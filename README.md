@@ -1,16 +1,23 @@
-# PFA_B12 — Préparation et Analyse de la Consommation Énergétique d'un Bâtiment
+# PFA_B12 — Prévision et Intelligence Énergétique d'un Bâtiment
 
-Ce dépôt contient l'avancement du Projet de Fin d'Année (**PFA**) portant sur l'analyse et la préparation des données de consommation énergétique à partir du dataset ASHRAE (`train.csv`, `building_metadata.csv`, `weather_train.csv`).
+Ce dépôt contient l'avancement du Projet de Fin d'Année (**PFA**) portant sur l'analyse, la préparation des données, la détection d'anomalies et la prévision de la consommation énergétique d'un bâtiment à partir du dataset ASHRAE Great Energy Predictor III (`train.csv`, `building_metadata.csv`, `weather_train.csv`).
 
 ---
 
 ## 📍 État d'avancement actuel (Où je me suis arrêté)
 
 - [x] **1. Inspection des données brutes** (`src/check_dataset.py`)
-- [x] **2. Préparation, fusion et feature engineering** (`src/process_dataset.py`) -> génère `data/processed/building_0_processed.csv`
+- [x] **2. Préparation, fusion et feature engineering** (`src/process_dataset.py`) -> génère `data/processed/building_0_processed.csv` (`8 784` observations horaires, `20` colonnes)
 - [x] **3. Validation du dataset nettoyé** (`src/validate_dataset.py`)
 - [x] **4. Analyse exploratoire et visualisations** (`src/analyze_dataset.py`) -> génère 3 graphiques dans `data/processed/`
-- [ ] **5. Modélisation prédictive (Prochaine étape)** : Entraînement et évaluation des modèles de prédiction de consommation énergétique sur `building_0_processed.csv`, puis extension éventuelle à d'autres bâtiments.
+- [x] **5. Dashboard interactif Streamlit (`SMART BUILDING — ENERGY INTELLIGENCE`)** (`dashboard.py`) :
+  - **Overview** : KPIs dynamiques et graphiques temporels (global, horaire, mensuel).
+  - **Energy Monitoring** : Filtrage par date, granularité (horaire / journalière / mensuelle) et corrélation température-consommation.
+  - **Consumption Forecast (Baseline)** : Modèles baseline (`SeasonalProfileBaseline`, `RidgeTemporalBaseline`) sur fenêtres de 24h et 7 jours + interface `BaseForecaster` prête pour les futurs modèles ML avancés.
+  - **Anomaly Detection** : Détection non supervisée via `IsolationForest` avec sensibilité configurable.
+  - **Energy Recommendations** : Recommandations basées sur les données (charge nocturne, heures de pointe, valeurs nulles).
+  - **Reports** : Résumés mensuels / semaine vs week-end et export CSV / rapport Markdown.
+- [ ] **6. Modélisation ML avancée (Prochaine étape)** : Entraînement et comparaison de modèles avancés (ex. LightGBM / XGBoost) via l'interface `BaseForecaster` dans `dashboard_components/forecasting.py`.
 
 ---
 
@@ -18,49 +25,58 @@ Ce dépôt contient l'avancement du Projet de Fin d'Année (**PFA**) portant sur
 
 ```text
 PFA_B12/
+├── assets/
+│   └── style.css                          # Thème sombre SaaS (navy / cyan / electric blue)
+├── dashboard.py                           # Point d'entrée principal Streamlit
+├── dashboard_components/
+│   ├── __init__.py
+│   ├── anomaly.py                         # Détection d'anomalies (Isolation Forest)
+│   ├── data_loader.py                     # Chargement CSV unique & calcul dynamique des KPIs
+│   ├── forecasting.py                     # Modèles baseline & architecture BaseForecaster
+│   └── ui_components.py                   # Cartes KPI, en-têtes & thème Plotly
+├── dashboard_pages/
+│   ├── __init__.py
+│   ├── anomalies.py                       # Page D : Anomaly Detection
+│   ├── forecast.py                        # Page C : Consumption Forecast
+│   ├── monitoring.py                      # Page B : Energy Monitoring
+│   ├── overview.py                        # Page A : Overview
+│   ├── recommendations.py                 # Page E : Energy Recommendations
+│   └── reports.py                         # Page F : Reports & Export
 ├── data/
-│   ├── raw/                  # Données brutes (ignorées par Git car > 100 MB)
+│   ├── raw/                               # Données brutes (ignorées par Git car > 100 MB)
 │   └── processed/
 │       ├── building_0_processed.csv
 │       ├── consumption_over_time.png
 │       ├── consumption_by_hour.png
 │       └── consumption_by_month.png
 ├── notebooks/
-│   └── 01_preparation_dataset.ipynb   # Notebook initialisé (vide pour l'instant)
+│   └── 01_preparation_dataset.ipynb       # Notebook initialisé
 ├── src/
-│   ├── check_dataset.py      # Aperçu des colonnes, 5 premières lignes et valeurs manquantes
-│   ├── process_dataset.py    # Pipeline complet de préparation pour building_id=0, meter=0
-│   ├── validate_dataset.py   # Contrôle qualité (doublons, valeurs négatives, timestamps)
-│   └── analyze_dataset.py    # Génération des graphiques d'analyse exploratoire
+│   ├── check_dataset.py                   # Aperçu des colonnes et valeurs manquantes
+│   ├── process_dataset.py                 # Pipeline de préparation pour building_id=0, meter=0
+│   ├── validate_dataset.py                # Contrôle qualité (doublons, valeurs négatives)
+│   └── analyze_dataset.py                 # Génération des graphiques exploratoires
+├── requirements-dashboard.txt
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## 🔧 Détails du pipeline déjà réalisé
-
-1. **Filtrage et lecture par blocs (`src/process_dataset.py`)** :
-   - Sélection du bâtiment `building_id = 0` et du compteur `meter_type = 0`.
-   - Lecture de `data/raw/train.csv` par morceaux (`chunksize = 500_000`) pour optimiser la mémoire.
-2. **Fusion des sources** :
-   - Jointure avec `weather_train.csv` (selon `site_id` et `timestamp`) et `building_metadata.csv` (`primary_use`, `square_feet`, `year_built`).
-3. **Nettoyage & Interpolation** :
-   - Tri chronologique et suppression des doublons sur `(building_id, meter, timestamp)`.
-   - Interpolation des valeurs manquantes météo (`air_temperature`, `cloud_coverage`, `dew_temperature`, `precip_depth_1_hr`, `sea_level_pressure`, `wind_direction`, `wind_speed`).
-4. **Feature Engineering temporel** :
-   - Ajout des variables `hour`, `day`, `month`, `day_of_week` et `is_weekend`.
-5. **Validation & Visualisation (`src/validate_dataset.py`, `src/analyze_dataset.py`)** :
-   - Vérification de l'absence de doublons et de valeurs négatives sur `meter_reading`.
-   - Génération des graphiques : consommation dans le temps, moyenne par heure et moyenne par mois.
-
----
-
 ## ▶️ Exécution
 
-> **Note :** Les fichiers bruts (`train.csv`, `test.csv`, `sample_submission.csv`, etc.) doivent être placés localement dans `data/raw/` avant de ré-exécuter les scripts de préparation.
+### 1. Lancer le dashboard (PowerShell)
 
-```bash
+```powershell
+.\venv\Scripts\Activate.ps1
+streamlit run dashboard.py
+```
+
+### 2. Ré-exécuter le pipeline de préparation (optionnel)
+
+> **Note :** Les fichiers bruts (`train.csv`, `building_metadata.csv`, `weather_train.csv`) doivent être placés localement dans `data/raw/`.
+
+```powershell
 python src/check_dataset.py
 python src/process_dataset.py
 python src/validate_dataset.py
